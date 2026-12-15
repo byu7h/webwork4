@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="鲜果时光线上商城，精选新鲜水果并提供实时优惠计算。">
+  <title>鲜果时光｜新鲜水果商城</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="brand">鲜果时光<small>FRESH FRUIT MARKET</small></div>
+      <div class="top-note">当季鲜果 · 每日直达</div>
+      <a class="cart-link" href="#shopping-cart">🛒 购物车 <span id="cart-count">0</span></a>
+    </header>
+
+    <section class="hero">
+      <div>
+        <p class="eyebrow">FRESH PICKS FOR YOU</p>
+        <h1>把今天的好水果带回家</h1>
+        <div class="hero-text">精选当季鲜果，新鲜看得见。加入购物车，系统会自动计算配送费和当前时段优惠。</div>
+        <a class="hero-link" href="#goods">逛逛今日鲜果</a>
+      </div>
+      <div class="hero-icon" aria-hidden="true">🍎🍊</div>
+    </section>
+
+    <section class="clock-order-grid">
+      <article class="panel">
+        <h2>⏰ 鲜果时钟</h2>
+        <div class="clock" aria-label="模拟时钟">
+          <i class="num n12">12</i><i class="num n1">1</i><i class="num n2">2</i><i class="num n3">3</i>
+          <i class="num n4">4</i><i class="num n5">5</i><i class="num n6">6</i><i class="num n7">7</i>
+          <i class="num n8">8</i><i class="num n9">9</i><i class="num n10">10</i><i class="num n11">11</i>
+          <span class="hand hour" id="hour-hand"></span>
+          <span class="hand minute" id="minute-hand"></span>
+          <span class="hand second" id="second-hand"></span>
+          <span class="pin"></span>
+        </div>
+        <div class="digital" id="digital-time">--:--:--</div>
+        <div class="date" id="current-date">正在读取本地时间…</div>
+        <div class="time-rule" id="time-status" aria-live="polite">优惠时段：07:00–09:00 减 3 元 · 19:00–21:00 减 5 元</div>
+      </article>
+
+      <article class="panel" id="shopping-cart">
+        <h2>🛒 我的购物车</h2>
+        <div class="cart-items" id="cart-items" aria-live="polite">购物车还是空的，挑几样鲜果吧。</div>
+        <div class="summary">
+          <div><p>商品总额</p><b id="subtotal">¥0.00</b></div>
+          <div><p>配送费</p><b id="delivery-fee">¥0.00</b></div>
+          <div><p>金额优惠</p><b id="amount-discount">-¥0.00</b></div>
+          <div><p>时间优惠</p><b id="time-discount">-¥0.00</b></div>
+          <div class="pay-total"><p>最终应付</p><b id="total">¥0.00</b></div>
+        </div>
+        <button class="checkout-btn" id="checkout-btn" type="button">确认结算</button>
+        <p class="message" id="message" aria-live="polite"></p>
+      </article>
+    </section>
+
+    <section id="goods">
+      <div class="goods-heading">
+        <div><h2>今日鲜果</h2><p>三款当季人气水果，简单挑选，轻松下单。</p></div>
+        <span>🍓 新鲜上架</span>
+      </div>
+      <div class="goods-grid" id="goods-grid"></div>
+    </section>
+
+    <section class="panel rules">
+      <h2>优惠与配送说明</h2>
+      <div class="rules-grid">
+        <div><b>🧺 商品总额不足 ¥59</b><p>按商品原价结算，不收配送费。</p></div>
+        <div><b>🚚 商品总额 ¥59 至不足 ¥99</b><p>加收 ¥6 配送费。</p></div>
+        <div><b>🎉 商品总额满 ¥99</b><p>立减 ¥10，不收配送费。</p></div>
+      </div>
+      <p class="note">时间优惠按电脑本地时间自动判断：07:00–09:00 减 ¥3，19:00–21:00 减 ¥5。时间段包含开始时刻，不包含结束时刻。最终应付金额＝商品总额＋配送费－金额优惠－时间优惠。</p>
+    </section>
+    <footer class="footer">鲜果时光 · 每一口都是好滋味 🍊</footer>
+  </main>
+
+  <script>
+    // 商品数组：商品信息集中管理，页面根据数组循环生成。
+    const products = [
+      { id: 1, name: '阳光红富士苹果', emoji: '🍎', description: '脆甜多汁，清香爽口，约 6 枚装。', price: 36, tag: '脆甜推荐' },
+      { id: 2, name: '云南高原蓝莓', emoji: '🫐', description: '颗粒饱满，酸甜平衡，约 125g。', price: 28, tag: '当季鲜果' },
+      { id: 3, name: '海南树熟芒果', emoji: '🥭', description: '果肉细腻香甜，自然熟成，约 2 枚装。', price: 49, tag: '人气热卖' }
+    ];
+    const cart = {};
+    const timePromotions = [
+      { start: 7 * 60, end: 9 * 60, discount: 3, label: '07:00–09:00' },
+      { start: 19 * 60, end: 21 * 60, discount: 5, label: '19:00–21:00' }
+    ];
+    const money = value => `¥${value.toFixed(2)}`;
+
+    function renderProducts() {
+      const grid = document.getElementById('goods-grid');
+      grid.innerHTML = products.map(product => `
+        <article class="goods-card">
+          <div class="goods-picture"><span aria-hidden="true">${product.emoji}</span><i>${product.tag}</i></div>
+          <h3>${product.name}</h3>
+          <p class="goods-desc">${product.description}</p>
+          <div class="goods-price">${money(product.price)}</div>
+          <input type="button" data-add="${product.id}" aria-label="将${product.name}加入购物车" value="加入购物车">
+        </article>
+      `).join('');
+    }
+
+    function getTimePromotion(now = new Date()) {
+      const currentMinutes = now.getHours() * 60 + now.getMinutes();
+      return timePromotions.find(promo => currentMinutes >= promo.start && currentMinutes < promo.end) || null;
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const hours = now.getHours();
+      const minutes = now.getMinutes();
+      const seconds = now.getSeconds();
+      const pad = number => String(number).padStart(2, '0');
+      document.getElementById('digital-time').textContent = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+      document.getElementById('current-date').textContent = new Intl.DateTimeFormat('zh-CN', {
+        year: 'numeric', month: 'long', day: 'numeric', weekday: 'long'
+      }).format(now);
+      document.getElementById('hour-hand').style.transform = `translateX(-50%) rotate(${(hours % 12) * 30 + minutes * 0.5}deg)`;
+      document.getElementById('minute-hand').style.transform = `translateX(-50%) rotate(${minutes * 6 + seconds * 0.1}deg)`;
+      document.getElementById('second-hand').style.transform = `translateX(-50%) rotate(${seconds * 6}deg)`;
+      const promo = getTimePromotion(now);
+      document.getElementById('time-status').textContent = promo
+        ? `🎉 当前时段优惠：${promo.label} 减 ¥${promo.discount}，结算时自动抵扣。`
+        : '优惠时段：07:00–09:00 减 3 元 · 19:00–21:00 减 5 元';
+      updateSummary();
+    }
+
+    function updateSummary() {
+      let subtotal = 0;
+      let itemCount = 0;
+      const selected = products.filter(product => cart[product.id] > 0);
+      selected.forEach(product => {
+        subtotal += product.price * cart[product.id];
+        itemCount += cart[product.id];
+      });
+      const deliveryFee = subtotal >= 59 && subtotal < 99 ? 6 : 0;
+      const amountDiscount = subtotal >= 99 ? 10 : 0;
+      const activePromotion = getTimePromotion();
+      const timeDiscount = subtotal > 0 && activePromotion ? activePromotion.discount : 0;
+      const total = Math.max(0, subtotal + deliveryFee - amountDiscount - timeDiscount);
+      document.getElementById('cart-count').textContent = itemCount;
+      document.getElementById('subtotal').textContent = money(subtotal);
+      document.getElementById('delivery-fee').textContent = money(deliveryFee);
+      document.getElementById('amount-discount').textContent = `-${money(amountDiscount)}`;
+      document.getElementById('time-discount').textContent = `-${money(timeDiscount)}`;
+      document.getElementById('total').textContent = money(total);
+      const items = document.getElementById('cart-items');
+      if (selected.length === 0) {
+        items.textContent = '购物车还是空的，挑几样鲜果吧。';
+      } else {
+        items.innerHTML = selected.map(product => `
+          <div class="cart-row">
+            <p>${product.emoji} ${product.name} × ${cart[product.id]}</p>
+            <b>${money(product.price * cart[product.id])}</b>
+            <input type="button" data-remove="${product.id}" aria-label="移除一件${product.name}" value="移除">
+          </div>
+        `).join('');
+      }
+    }
+
+    document.addEventListener('click', event => {
+      const addId = event.target.dataset.add;
+      const removeId = event.target.dataset.remove;
+      if (addId) {
+        cart[addId] = (cart[addId] || 0) + 1;
+        document.getElementById('message').textContent = '已加入购物车。';
+        updateSummary();
+      }
+      if (removeId) {
+        cart[removeId] = Math.max(0, (cart[removeId] || 0) - 1);
+        document.getElementById('message').textContent = '已移除一件商品。';
+        updateSummary();
+      }
+    });
+
+    document.getElementById('checkout-btn').addEventListener('click', () => {
+      const count = Number(document.getElementById('cart-count').textContent);
+      document.getElementById('message').textContent = count > 0 ? '结算演示完成，感谢选购鲜果！' : '请先将商品加入购物车。';
+    });
+
+    renderProducts();
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>
+
